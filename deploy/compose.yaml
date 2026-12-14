@@ -16,6 +16,12 @@ services:
       TZ: Asia/Seoul
       JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError -Duser.timezone=Asia/Seoul"
       MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
+      # Same schema handling as the previous deployments (no migration tool yet).
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      # Must match the Redis ACL account's key pattern (~narackrock:*).
+      REDIS_KEY_PREFIX: narackrock
+      # Production HTTP CORS and chat WebSocket origin. Overrides a same-named key in app.env.
+      ADLIPS_CORS_ALLOWED_ORIGINS: https://narackrock.com
       ADLIPS_UPLOAD_DIR: /var/lib/adlips/storage
       ADLIPS_API_PUBLIC_URL: https://api.narackrock.com
       ADLIPS_PUBLIC_FILE_URL: https://api.narackrock.com/files

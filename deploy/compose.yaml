@@ -1,0 +1,47 @@
+# Narackrock API on the Docker host (Proxmox CT 102), copied to /opt/narackrock/api/compose.yaml by Jenkins.
+# deploy/deploy.sh sets IMAGE_TAG; app.env (Jenkins secret file narackrock-env) sits next to this file.
+name: narackrock-api
+
+services:
+  api:
+    image: narackrock-api:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: unless-stopped
+    ports:
+      - "10.42.1.2:8081:8081"
+    env_file:
+      - path: ./app.env
+        format: raw
+    environment:
+      SERVER_PORT: "8081"
+      TZ: Asia/Seoul
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError -Duser.timezone=Asia/Seoul"
+      MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
+      ADLIPS_UPLOAD_DIR: /var/lib/adlips/storage
+      ADLIPS_API_PUBLIC_URL: https://api.narackrock.com
+      ADLIPS_PUBLIC_FILE_URL: https://api.narackrock.com/files
+      ADLIPS_PROFILE_SHARE_URL: https://narackrock.com/users
+      ADLIPS_OPENSOURCE_SHARE_URL: https://narackrock.com/sources
+      # The HTI project (hti-server) joins the same network under the alias "hti".
+      HTI_SERVICE_BASE_URL: http://hti:8000
+    user: "10001:10001"
+    mem_limit: 1536m
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      # Uploaded files, owned by the image's user 10001.
+      - /opt/narackrock/uploads:/var/lib/adlips/storage
+    networks:
+      - narackrock
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8081/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 180s
+      start_interval: 3s
+
+networks:
+  narackrock:
+    name: narackrock
+    external: true

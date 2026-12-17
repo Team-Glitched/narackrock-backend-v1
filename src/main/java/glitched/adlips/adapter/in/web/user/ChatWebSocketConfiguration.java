@@ -46,6 +46,7 @@ public class ChatWebSocketConfiguration implements WebSocketMessageBrokerConfigu
         } else {
             registry.enableStompBrokerRelay("/queue", "/topic")
                     .setRelayHost(relayHost)
+                    .setVirtualHost("/")
                     .setClientLogin(relayLogin)
                     .setClientPasscode(relayPasscode)
                     .setSystemLogin(relayLogin)

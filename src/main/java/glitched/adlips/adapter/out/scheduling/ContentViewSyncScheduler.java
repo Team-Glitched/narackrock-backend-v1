@@ -19,9 +19,11 @@ public class ContentViewSyncScheduler {
     private static final Logger log = LoggerFactory.getLogger(ContentViewSyncScheduler.class);
 
     private final SyncPendingContentViewsUseCase useCase;
+    private final DeploymentSchedulerGate gate;
 
-    public ContentViewSyncScheduler(SyncPendingContentViewsUseCase useCase) {
+    public ContentViewSyncScheduler(SyncPendingContentViewsUseCase useCase, DeploymentSchedulerGate gate) {
         this.useCase = useCase;
+        this.gate = gate;
     }
 
     @Scheduled(
@@ -29,6 +31,10 @@ public class ContentViewSyncScheduler {
             initialDelayString = "${app.redis.view-sync-initial-delay:PT10S}"
     )
     public void synchronize() {
+        gate.run(1, this::run);
+    }
+
+    private void run() {
         ContentViewSyncResult result = useCase.execute();
         if (result.failedContentCount() > 0) {
             log.warn("조회수 동기화 일부 실패: success={}, views={}, failed={}",

@@ -18,7 +18,7 @@ class ContentViewSyncSchedulerTest {
     @Test
     void 설정된_주기마다_대기중인_조회수를_동기화한다() {
         when(useCase.execute()).thenReturn(new ContentViewSyncResult(2, 7L, 0));
-        ContentViewSyncScheduler scheduler = new ContentViewSyncScheduler(useCase);
+        ContentViewSyncScheduler scheduler = new ContentViewSyncScheduler(useCase, new DeploymentSchedulerGate("", "", null));
 
         scheduler.synchronize();
 

@@ -12,9 +12,11 @@ public class OperatorAdminScheduler {
     private static final Logger log = LoggerFactory.getLogger(OperatorAdminScheduler.class);
 
     private final ProvisionOperatorAdminsUseCase useCase;
+    private final DeploymentSchedulerGate gate;
 
-    public OperatorAdminScheduler(ProvisionOperatorAdminsUseCase useCase) {
+    public OperatorAdminScheduler(ProvisionOperatorAdminsUseCase useCase, DeploymentSchedulerGate gate) {
         this.useCase = useCase;
+        this.gate = gate;
     }
 
     @Scheduled(
@@ -22,6 +24,10 @@ public class OperatorAdminScheduler {
             initialDelayString = "${app.admin.operator-sync-initial-delay:PT5S}"
     )
     public void provision() {
+        gate.run(3, this::run);
+    }
+
+    private void run() {
         int count = useCase.execute();
         if (count > 0) {
             log.info("운영자 어드민 지정: {}명", count);

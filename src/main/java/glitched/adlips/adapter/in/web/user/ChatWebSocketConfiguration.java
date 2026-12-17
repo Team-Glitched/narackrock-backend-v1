@@ -17,10 +17,19 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 public class ChatWebSocketConfiguration implements WebSocketMessageBrokerConfigurer {
     private final ChatStompAuthenticationInterceptor authentication;
     private final String[] allowedOrigins;
+    private final String relayHost;
+    private final String relayLogin;
+    private final String relayPasscode;
 
     public ChatWebSocketConfiguration(ChatStompAuthenticationInterceptor authentication,
-            @Value("${app.cors.allowed-origins:http://localhost:3000,http://localhost:5173,http://127.0.0.1:5173}") String allowedOrigins) {
+            @Value("${app.cors.allowed-origins:http://localhost:3000,http://localhost:5173,http://127.0.0.1:5173}") String allowedOrigins,
+            @Value("${app.chat.relay.host:}") String relayHost,
+            @Value("${app.chat.relay.login:}") String relayLogin,
+            @Value("${app.chat.relay.passcode:}") String relayPasscode) {
         this.authentication = authentication;
+        this.relayHost = relayHost;
+        this.relayLogin = relayLogin;
+        this.relayPasscode = relayPasscode;
         this.allowedOrigins = Arrays.stream(allowedOrigins.split(",")).map(String::trim)
                 .filter(origin -> !origin.isEmpty()).toArray(String[]::new);
     }
@@ -32,7 +41,18 @@ public class ChatWebSocketConfiguration implements WebSocketMessageBrokerConfigu
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
-        registry.enableSimpleBroker("/queue");
+        if (relayHost.isBlank()) {
+            registry.enableSimpleBroker("/queue");
+        } else {
+            registry.enableStompBrokerRelay("/queue", "/topic")
+                    .setRelayHost(relayHost)
+                    .setClientLogin(relayLogin)
+                    .setClientPasscode(relayPasscode)
+                    .setSystemLogin(relayLogin)
+                    .setSystemPasscode(relayPasscode)
+                    .setUserDestinationBroadcast("/topic/narackrock.unresolved-users")
+                    .setUserRegistryBroadcast("/topic/narackrock.user-registry");
+        }
         registry.setApplicationDestinationPrefixes("/app");
         registry.setUserDestinationPrefix("/user");
     }

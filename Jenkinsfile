@@ -1,5 +1,5 @@
 // Jenkins builds the image on its Docker agent and streams it to CT 102 over SSH.
-// deploy/deploy.sh updates the Compose project after its health check passes, or rolls back.
+// deploy/deploy.sh verifies the inactive slot and shares the private STOMP broker across slots.
 // Credentials: agent-ssh (SSH key for root on CT 102) and narackrock-env (secret file, the API's app.env).
 pipeline {
   agent { label 'docker' }
@@ -44,10 +44,11 @@ pipeline {
 
             dir="/opt/narackrock/$SERVICE"
             remote "install -d -m 0700 '$dir'"
-            remote "cat > '$dir/compose.yaml.new' && mv '$dir/compose.yaml.new' '$dir/compose.yaml'" < deploy/compose.yaml
+            remote "cat > '$dir/compose-blue-green.yaml.new' && mv '$dir/compose-blue-green.yaml.new' '$dir/compose-blue-green.yaml'" < deploy/compose.yaml
             remote "install -d -m 0750 -o 10001 -g 10001 /opt/narackrock/uploads"
             remote "umask 077 && cat > '$dir/app.env.new' && mv '$dir/app.env.new' '$dir/app.env'" < "$APP_ENV"
-            remote sh -s -- "$SERVICE" "$TAG" < deploy/deploy.sh
+            remote "cat > '$dir/prepare-broker.sh'" < deploy/prepare-broker.sh
+            remote sh -s -- "$TAG" < deploy/deploy.sh
           '''
         }
       }

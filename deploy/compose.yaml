@@ -1,23 +1,27 @@
 # Narackrock API on the Docker host (Proxmox CT 102), copied to /opt/narackrock/api/compose.yaml by Jenkins.
 # deploy/deploy.sh sets IMAGE_TAG; app.env (Jenkins secret file narackrock-env) sits next to this file.
-name: narackrock-api
-
 services:
   api:
     image: narackrock-api:${IMAGE_TAG:?set IMAGE_TAG}
+    container_name: narackrock-api-${RELEASE_SLOT:?set RELEASE_SLOT}
     restart: unless-stopped
-    ports:
-      - "10.42.1.2:8081:8081"
+    stop_grace_period: 125s
     env_file:
       - path: ./app.env
+        format: raw
+      - path: ./broker.env
         format: raw
     environment:
       SERVER_PORT: "8081"
       TZ: Asia/Seoul
       JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError -Duser.timezone=Asia/Seoul"
       MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
-      # Same schema handling as the previous deployments (no migration tool yet).
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      MANAGEMENT_ENDPOINT_HEALTH_GROUP_READINESS_INCLUDE: readinessState,db,stompRelay
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      SERVER_SHUTDOWN: graceful
+      SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE: 120s
+      APP_SCHEDULING_SLOT: "${RELEASE_SLOT}"
+      APP_SCHEDULING_ACTIVE_SLOT_FILE: /run/narackrock/scheduler-slot
       # Must match the Redis ACL account's key pattern (~narackrock:*).
       REDIS_KEY_PREFIX: narackrock
       # Production HTTP CORS and chat WebSocket origin. Overrides a same-named key in app.env.
@@ -28,7 +32,7 @@ services:
       ADLIPS_PROFILE_SHARE_URL: https://narackrock.com/users
       ADLIPS_OPENSOURCE_SHARE_URL: https://narackrock.com/sources
       # The HTI project (hti-server) joins the same network under the alias "hti".
-      HTI_SERVICE_BASE_URL: http://hti:8000
+      HTI_SERVICE_BASE_URL: http://hti-release:8000
     user: "10001:10001"
     mem_limit: 1536m
     read_only: true
@@ -37,6 +41,7 @@ services:
     volumes:
       # Uploaded files, owned by the image's user 10001.
       - /opt/narackrock/uploads:/var/lib/adlips/storage
+      - ./control:/run/narackrock:ro
     networks:
       - narackrock
     healthcheck:

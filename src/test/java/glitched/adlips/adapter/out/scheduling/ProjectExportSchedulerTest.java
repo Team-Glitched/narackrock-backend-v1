@@ -14,7 +14,7 @@ class ProjectExportSchedulerTest {
     void delegatesPendingExportProcessing() {
         ProcessPendingProjectExportsUseCase useCase = mock(ProcessPendingProjectExportsUseCase.class);
         when(useCase.execute()).thenReturn(new ProjectExportProcessingResult(1, 1, 0, 0));
-        ProjectExportScheduler scheduler = new ProjectExportScheduler(useCase);
+        ProjectExportScheduler scheduler = new ProjectExportScheduler(useCase, new DeploymentSchedulerGate("", "", null));
 
         scheduler.process();
 

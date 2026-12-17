@@ -30,6 +30,8 @@ public class ChatStompAuthenticationInterceptor implements ChannelInterceptor {
             if (headers.getUser() == null || !("/user/queue/chat".equals(headers.getDestination()) || "/user/queue/notifications".equals(headers.getDestination()))) {
                 throw new AccessDeniedException("채팅 구독 권한이 없습니다.");
             }
+            headers.setNativeHeader("auto-delete", "true");
+            headers.setNativeHeader("durable", "false");
         } else if (headers.getCommand() == StompCommand.SEND) {
             throw new AccessDeniedException("채팅 전송은 인증된 REST API를 사용해 주세요.");
         }

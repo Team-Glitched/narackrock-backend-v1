@@ -19,9 +19,11 @@ public class ProjectExportScheduler {
     private static final Logger log = LoggerFactory.getLogger(ProjectExportScheduler.class);
 
     private final ProcessPendingProjectExportsUseCase useCase;
+    private final DeploymentSchedulerGate gate;
 
-    public ProjectExportScheduler(ProcessPendingProjectExportsUseCase useCase) {
+    public ProjectExportScheduler(ProcessPendingProjectExportsUseCase useCase, DeploymentSchedulerGate gate) {
         this.useCase = useCase;
+        this.gate = gate;
     }
 
     @Scheduled(
@@ -29,6 +31,10 @@ public class ProjectExportScheduler {
             initialDelayString = "${app.project.export-processing-initial-delay:PT5S}"
     )
     public void process() {
+        gate.run(2, this::run);
+    }
+
+    private void run() {
         ProjectExportProcessingResult result = useCase.execute();
         if (result.failedCount() > 0) {
             log.warn("프로젝트 Export 일부 실패: completed={}, failed={}, skipped={}",

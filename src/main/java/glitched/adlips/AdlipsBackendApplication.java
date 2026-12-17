@@ -2,7 +2,7 @@ package glitched.adlips;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-
+// Entrypoint for the executable Spring Boot JAR.
 @SpringBootApplication
 public class AdlipsBackendApplication {
 
